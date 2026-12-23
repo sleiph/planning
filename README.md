@@ -64,21 +64,15 @@ npm run start:prod
 
 ### Melhorar
 
-- [x] Feedback visual quando card é escolhido
-- [x] Adicionar nome da sala no título da página
-- [x] Travar mudanças quando as notas foram reveladas
-- [x] Arredondar a soma dos esforços
-- [x] Modo claro
-- [x] Adicionar licença de uso e alteração livre (The Unlicense)
 - [ ] Juntar hash da sala com o botão de copiar link
 - [ ] Organizador poder remover participantes
 - [ ] Poder reordenar tarefas do planning
 - [ ] Transformar o campo de descrição da tarefa em um bloco de texto maior com markdown
 - [ ] Tirar todo esse texto de IA
 - [ ] Melhorar o design, de feio ja basta o basileia
+- [ ] persistir salas, tarefas e votos em um banco de dados. Hoje, o servidor mantém o estado em um Map em memória; se reiniciar, as salas e o progresso das votações se perdem.
 
 ### Fazer?
 
-- [ ] Usar um banco de dados e criar logins persistidos?
 - [ ] Revelar automaticamente as notas quando todos tiverem votado?
 - [ ] Passar o servidor pra um projeto separado?

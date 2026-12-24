@@ -80,8 +80,19 @@ if (process.env.NODE_ENV === 'production') {
 io.on('connection', (socket) => {
   console.log(`User connected: ${socket.id}`);
 
+  // Um erro dentro de um evento não pode derrubar o processo, senão todas as salas se perdem
+  const on = (event, handler) => {
+    socket.on(event, (payload) => {
+      try {
+        handler(payload ?? {});
+      } catch (err) {
+        console.error(`Erro no evento "${event}" (socket ${socket.id}):`, err);
+      }
+    });
+  };
+
   // Entrar na sala
-  socket.on('join-room', ({ roomId, userName, isOrganizer, organizerToken }) => {
+  on('join-room', ({ roomId, userName, isOrganizer, organizerToken }) => {
     const safeUserName = userName ? userName.trim().substring(0, 30) : 'Usuário';
 
     let room = rooms.get(roomId);
@@ -131,7 +142,7 @@ io.on('connection', (socket) => {
   });
 
   // Update Opções da sala (deck, nome da sala)
-  socket.on('update-settings', ({ roomId, cardDeck, roomName }) => {
+  on('update-settings', ({ roomId, cardDeck, roomName }) => {
     const room = rooms.get(roomId);
     if (!room) return;
 
@@ -144,7 +155,7 @@ io.on('connection', (socket) => {
   });
 
   // gestao de Tarefas
-  socket.on('add-task', ({ roomId, task }) => {
+  on('add-task', ({ roomId, task }) => {
     const room = rooms.get(roomId);
     if (!room)
       return;
@@ -168,7 +179,7 @@ io.on('connection', (socket) => {
     broadcastRoomUpdate(roomId);
   });
 
-  socket.on('update-task', ({ roomId, taskId, task }) => {
+  on('update-task', ({ roomId, taskId, task }) => {
     const room = rooms.get(roomId);
     if (!room) return;
 
@@ -187,7 +198,7 @@ io.on('connection', (socket) => {
     broadcastRoomUpdate(roomId);
   });
 
-  socket.on('delete-task', ({ roomId, taskId }) => {
+  on('delete-task', ({ roomId, taskId }) => {
     const room = rooms.get(roomId);
     if (!room) return;
 
@@ -204,7 +215,7 @@ io.on('connection', (socket) => {
     broadcastRoomUpdate(roomId);
   });
 
-  socket.on('set-current-task', ({ roomId, taskId }) => {
+  on('set-current-task', ({ roomId, taskId }) => {
     const room = rooms.get(roomId);
     if (!room) return;
 
@@ -226,7 +237,7 @@ io.on('connection', (socket) => {
   });
 
   // Voting
-  socket.on('cast-vote', ({ roomId, taskId, vote }) => {
+  on('cast-vote', ({ roomId, taskId, vote }) => {
     const room = rooms.get(roomId);
     if (!room) return;
 
@@ -242,7 +253,7 @@ io.on('connection', (socket) => {
     broadcastRoomUpdate(roomId);
   });
 
-  socket.on('clear-vote', ({ roomId, taskId }) => {
+  on('clear-vote', ({ roomId, taskId }) => {
     const room = rooms.get(roomId);
     if (!room) return;
 
@@ -256,7 +267,7 @@ io.on('connection', (socket) => {
     broadcastRoomUpdate(roomId);
   });
 
-  socket.on('reveal-votes', ({ roomId, revealed }) => {
+  on('reveal-votes', ({ roomId, revealed }) => {
     const room = rooms.get(roomId);
     if (!room) return;
 
@@ -265,7 +276,7 @@ io.on('connection', (socket) => {
     broadcastRoomUpdate(roomId);
   });
 
-  socket.on('reset-task-votes', ({ roomId, taskId }) => {
+  on('reset-task-votes', ({ roomId, taskId }) => {
     const room = rooms.get(roomId);
     if (!room) return;
 
@@ -287,7 +298,7 @@ io.on('connection', (socket) => {
     broadcastRoomUpdate(roomId);
   });
 
-  socket.on('set-final-score', ({ roomId, taskId, score }) => {
+  on('set-final-score', ({ roomId, taskId, score }) => {
     const room = rooms.get(roomId);
     if (!room) return;
 
@@ -322,7 +333,7 @@ io.on('connection', (socket) => {
   });
 
   // Disconnect
-  socket.on('disconnect', () => {
+  on('disconnect', () => {
     console.log(`User disconnected: ${socket.id}`);
     const roomId = socket.roomId;
     if (roomId && rooms.has(roomId)) {

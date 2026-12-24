@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+### Corrigido
+- Queda do servidor (e perda das salas) ao receber um evento do socket sem dados ou mal formado.
+
 ## [1.0.0] - 2026-12-20
 
 ### Adicionado

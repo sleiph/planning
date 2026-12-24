@@ -62,6 +62,7 @@ npm run start:prod
 - [ ] Repetindo o participante se abrir em mais de uma aba
 - [ ] Se o usuário já votou e saiu, a nota continua sendo mostrada com o nome 'Usuário'
 
+
 ### Melhorar
 
 - [ ] Juntar hash da sala com o botão de copiar link
@@ -71,6 +72,7 @@ npm run start:prod
 - [ ] Tirar todo esse texto de IA
 - [ ] Melhorar o design, de feio ja basta o basileia
 - [ ] persistir salas, tarefas e votos em um banco de dados. Hoje, o servidor mantém o estado em um Map em memória; se reiniciar, as salas e o progresso das votações se perdem.
+- [ ] adicionar Grafana
 
 ### Fazer?
 

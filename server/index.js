@@ -242,7 +242,7 @@ io.on('connection', (socket) => {
     if (!room) return;
 
     const task = room.tasks.find(x => x.id === taskId);
-    if (task && task.status === 'completed') return;
+    if (!task || task.status === 'completed') return;
 
     if (!room.votes[taskId]) {
       room.votes[taskId] = {};
@@ -258,7 +258,7 @@ io.on('connection', (socket) => {
     if (!room) return;
 
     const task = room.tasks.find(x => x.id === taskId);
-    if (task && task.status === 'completed') return;
+    if (!task || task.status === 'completed') return;
 
     if (room.votes[taskId] && room.votes[taskId][socket.id] !== undefined) {
       delete room.votes[taskId][socket.id];
@@ -281,19 +281,17 @@ io.on('connection', (socket) => {
     if (!room) return;
 
     const tId = taskId || room.currentTaskId;
-    if (!tId) return;
+    const t = room.tasks.find(x => x.id === tId);
+    if (!t) return;
 
     if (room.votes[tId]) {
       room.votes[tId] = {};
     }
     room.votesRevealed = false;
 
-    const t = room.tasks.find(x => x.id === tId);
-    if (t) {
-      t.status = 'voting';
-      t.finalScore = null;
-      t.completedVotes = null;
-    }
+    t.status = 'voting';
+    t.finalScore = null;
+    t.completedVotes = null;
 
     broadcastRoomUpdate(roomId);
   });

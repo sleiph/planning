@@ -6,6 +6,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+## [1.0.1] - 2026-12-24
+
 ### Corrigido
 - Queda do servidor (e perda das salas) ao receber um evento do socket sem dados ou mal formado.
 - Voto com identificador de tarefa forjado (`__proto__`) alterava objetos internos do servidor e afetava outras salas.

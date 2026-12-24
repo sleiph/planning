@@ -11,12 +11,18 @@
     "dev:server": "node server/index.js",
     "dev:client": "npm run dev --prefix client",
     "build:client": "npm run build --prefix client",
-    "install:all": "npm install && npm install --prefix client"
+    "install:all": "npm install && npm install --prefix client",
+    "test": "npm run test:server && npm run test:client",
+    "test:server": "node --test server/test/*.test.js",
+    "test:client": "npm test --prefix client"
   },
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^4.19.2",
     "socket.io": "^4.7.5",
     "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
   }
 }

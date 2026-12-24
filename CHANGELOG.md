@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+### Adicionado
+- Testes automatizados do servidor e do cliente (`npm test`).
+
 ### Alterado
 - A descrição da tarefa agora é um bloco de texto com suporte a Markdown, e o limite subiu de 300 para 2000 caracteres. Imagens aparecem como link.
 

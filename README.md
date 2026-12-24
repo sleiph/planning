@@ -48,6 +48,16 @@ npm run start:prod
 ```
 
 
+## Testes
+
+```shell
+npm run install:all
+npm test
+```
+
+`npm test` roda os testes do servidor (`npm run test:server`, que sobe o processo e conversa por HTTP e socket) e os do cliente (`npm run test:client`, com Vitest e Testing Library).
+
+
 ## Estrutura do Projeto
 
 - `server/` - Servidor backend responsável pela lógica de salas e eventos em tempo real.

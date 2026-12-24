@@ -6,7 +6,7 @@ Aplicação web em tempo real pra estimativas de esforço em equipes ágeis (Scr
 ## Funcionalidades
 
 - **Salas em Tempo Real:** Criar ou entrar em salas usando identificadores únicos via WebSocket (`Socket.io`).
-- **Painel do Organizador:** Criação de tarefas, revelação de votos, reinício de votações e gerenciamento do baralho.
+- **Painel do Organizador:** Criação de tarefas (com descrição em Markdown), revelação de votos, reinício de votações e gerenciamento do baralho.
 - **Votação Interativa:** Participantes votam simultaneamente com feedback visual.
 - **Lista de Participantes:** Acompanhamento de quem está presente na sala e o status de voto de cada membro.
 

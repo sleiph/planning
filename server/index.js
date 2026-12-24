@@ -15,7 +15,7 @@ const io = new Server(server, {
     origin: '*',
     methods: ['GET', 'POST']
   },
-  // uma tarefa com descrição fica bem abaixo disso
+  // uma tarefa com a descrição no limite (MAX_DESCRIPTION) ainda cabe
   maxHttpBufferSize: 16 * 1024
 });
 
@@ -29,6 +29,7 @@ const DEFAULT_DECK = ['1', '2', '3', '5', '?', '☕'];
 const MAX_ROOMS = 500;
 const MAX_TASKS = 100;
 const MAX_CARDS = 20;
+const MAX_DESCRIPTION = 2000; // caracteres
 const EMPTY_ROOM_TTL = 24 * 60 * 60 * 1000; // 24h sem ninguém na sala
 const CLEANUP_INTERVAL = 10 * 60 * 1000;
 
@@ -241,7 +242,7 @@ io.on('connection', (socket) => {
     const newTask = {
       id: uuidv4().substring(0, 6),
       title: cleanText(task.title, 90),
-      description: cleanText(task.description, 300),
+      description: cleanText(task.description, MAX_DESCRIPTION),
       status: 'pending', // pending, voting, completed
       finalScore: null
     };
@@ -267,7 +268,7 @@ io.on('connection', (socket) => {
       if (task.title !== undefined)
         t.title = cleanText(task.title, 90);
       if (task.description !== undefined)
-        t.description = cleanText(task.description, 300);
+        t.description = cleanText(task.description, MAX_DESCRIPTION);
     }
 
     broadcastRoomUpdate(roomId);

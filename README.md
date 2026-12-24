@@ -73,6 +73,7 @@ npm run start:prod
 - [ ] Melhorar o design, de feio ja basta o basileia
 - [ ] persistir salas, tarefas e votos em um banco de dados. Hoje, o servidor mantém o estado em um Map em memória; se reiniciar, as salas e o progresso das votações se perdem.
 - [ ] adicionar Grafana
+- [ ] criar uma pipeline
 
 ### Fazer?
 

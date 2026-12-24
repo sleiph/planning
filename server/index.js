@@ -24,13 +24,19 @@ const rooms = new Map();
 // Default card deck
 const DEFAULT_DECK = ['1', '2', '3', '5', '?', '☕'];
 
+// Tudo que vem do cliente pode ter sido forjado
+const isRoomId = (value) => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(value);
+const cleanText = (value, max) => (typeof value === 'string' ? value.trim().substring(0, max) : '');
+const cleanToken = (value) => (typeof value === 'string' && value.length <= 64 && value) || null;
+
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
 // Create a new room endpoint
 app.post('/api/rooms', (req, res) => {
-  const { roomName, organizerName, organizerToken } = req.body;
+  const { roomName, organizerName } = req.body;
+  const organizerToken = cleanToken(req.body.organizerToken);
   
   if (organizerToken) {
     for (const [rId, rObj] of rooms.entries()) {
@@ -44,9 +50,9 @@ app.post('/api/rooms', (req, res) => {
   
   const newRoom = {
     id: roomId,
-    name: roomName ? roomName.trim().substring(0, 40) : 'Planning Poker',
-    organizerName: organizerName ? organizerName.trim().substring(0, 30) : 'Organizador',
-    organizerToken: organizerToken || null,
+    name: cleanText(roomName, 40) || 'Planning Poker',
+    organizerName: cleanText(organizerName, 30) || 'Organizador',
+    organizerToken,
     cardDeck: [...DEFAULT_DECK],
     tasks: [],
     currentTaskId: null,
@@ -56,7 +62,7 @@ app.post('/api/rooms', (req, res) => {
   };
 
   rooms.set(roomId, newRoom);
-  res.json(newRoom);
+  res.json(sanitizeRoom(newRoom));
 });
 
 // Get detalhes da sala
@@ -66,7 +72,7 @@ app.get('/api/rooms/:roomId', (req, res) => {
   if (!room) {
     return res.status(404).json({ error: 'Room not found' });
   }
-  res.json(room);
+  res.json(sanitizeRoom(room));
 });
 
 // Serve o frontend estatico em produção
@@ -91,9 +97,23 @@ io.on('connection', (socket) => {
     });
   };
 
+  // A sala só é devolvida pra quem entrou nela (e, na segunda função, só pra quem organiza)
+  const memberRoom = (roomId) => {
+    const room = rooms.get(roomId);
+    return room && room.users[socket.id] ? room : null;
+  };
+  const organizerRoom = (roomId) => {
+    const room = memberRoom(roomId);
+    return room && room.users[socket.id].isOrganizer ? room : null;
+  };
+
   // Entrar na sala
-  on('join-room', ({ roomId, userName, isOrganizer, organizerToken }) => {
-    const safeUserName = userName ? userName.trim().substring(0, 30) : 'Usuário';
+  on('join-room', (payload) => {
+    const { roomId } = payload;
+    if (!isRoomId(roomId)) return;
+
+    const safeUserName = cleanText(payload.userName, 30) || 'Usuário';
+    const organizerToken = cleanToken(payload.organizerToken);
 
     let room = rooms.get(roomId);
     if (!room) {
@@ -101,7 +121,7 @@ io.on('connection', (socket) => {
         id: roomId,
         name: 'Planning Poker Room',
         organizerName: safeUserName,
-        organizerToken: organizerToken || null,
+        organizerToken,
         cardDeck: [...DEFAULT_DECK],
         tasks: [],
         currentTaskId: null,
@@ -116,16 +136,14 @@ io.on('connection', (socket) => {
     socket.roomId = roomId;
     socket.userName = safeUserName;
 
-    let userIsOrganizer = false;
-    if (organizerToken && room.organizerToken && room.organizerToken === organizerToken) {
-      userIsOrganizer = true;
-    } else if (!room.organizerToken && (isOrganizer || Object.keys(room.users).length === 0)) {
-      if (organizerToken) {
-        room.organizerToken = organizerToken;
-      }
-      userIsOrganizer = true;
+    // Sala com token: só organiza quem tem o token.
+    // Sala sem token: organiza quem chegou primeiro, sem confiar no que o cliente diz ser.
+    let userIsOrganizer;
+    if (room.organizerToken) {
+      userIsOrganizer = room.organizerToken === organizerToken;
     } else {
-      userIsOrganizer = isOrganizer && (!room.organizerToken || room.organizerToken === organizerToken);
+      userIsOrganizer = Object.keys(room.users).length === 0 || !!room.users[socket.id]?.isOrganizer;
+      if (userIsOrganizer) room.organizerToken = organizerToken;
     }
 
     room.users[socket.id] = {
@@ -143,27 +161,27 @@ io.on('connection', (socket) => {
 
   // Update Opções da sala (deck, nome da sala)
   on('update-settings', ({ roomId, cardDeck, roomName }) => {
-    const room = rooms.get(roomId);
+    const room = organizerRoom(roomId);
     if (!room) return;
 
-    if (cardDeck && Array.isArray(cardDeck)) {
-      room.cardDeck = cardDeck.map(c => String(c).trim().substring(0, 8));
+    if (Array.isArray(cardDeck)) {
+      room.cardDeck = cardDeck.map(c => cleanText(c, 8)).filter(Boolean);
     }
-    if (roomName) room.name = String(roomName).trim().substring(0, 40);
+    room.name = cleanText(roomName, 40) || room.name;
 
     broadcastRoomUpdate(roomId);
   });
 
   // gestao de Tarefas
   on('add-task', ({ roomId, task }) => {
-    const room = rooms.get(roomId);
+    const room = organizerRoom(roomId);
     if (!room)
       return;
 
     const newTask = {
       id: uuidv4().substring(0, 6),
-      title: String(task.title || '').trim().substring(0, 90),
-      description: String(task.description || '').trim().substring(0, 300),
+      title: cleanText(task.title, 90),
+      description: cleanText(task.description, 300),
       status: 'pending', // pending, voting, completed
       finalScore: null
     };
@@ -180,26 +198,23 @@ io.on('connection', (socket) => {
   });
 
   on('update-task', ({ roomId, taskId, task }) => {
-    const room = rooms.get(roomId);
+    const room = organizerRoom(roomId);
     if (!room) return;
 
+    // Status e pontuação só mudam pelos eventos próprios
     const t = room.tasks.find(x => x.id === taskId);
     if (t) {
       if (task.title !== undefined)
-        t.title = String(task.title).trim().substring(0, 90);
+        t.title = cleanText(task.title, 90);
       if (task.description !== undefined)
-        t.description = String(task.description).trim().substring(0, 300);
-      if (task.status !== undefined)
-        t.status = task.status;
-      if (task.finalScore !== undefined)
-        t.finalScore = task.finalScore;
+        t.description = cleanText(task.description, 300);
     }
 
     broadcastRoomUpdate(roomId);
   });
 
   on('delete-task', ({ roomId, taskId }) => {
-    const room = rooms.get(roomId);
+    const room = organizerRoom(roomId);
     if (!room) return;
 
     room.tasks = room.tasks.filter(x => x.id !== taskId);
@@ -216,21 +231,20 @@ io.on('connection', (socket) => {
   });
 
   on('set-current-task', ({ roomId, taskId }) => {
-    const room = rooms.get(roomId);
+    const room = organizerRoom(roomId);
     if (!room) return;
 
-    room.currentTaskId = taskId;
-
     const targetTask = room.tasks.find(t => t.id === taskId);
-    if (targetTask) {
-      if (targetTask.status === 'completed') {
-        room.votesRevealed = true;
-      } else {
-        if (targetTask.status === 'pending') {
-          targetTask.status = 'voting';
-        }
-        room.votesRevealed = false;
+    if (!targetTask) return;
+
+    room.currentTaskId = taskId;
+    if (targetTask.status === 'completed') {
+      room.votesRevealed = true;
+    } else {
+      if (targetTask.status === 'pending') {
+        targetTask.status = 'voting';
       }
+      room.votesRevealed = false;
     }
 
     broadcastRoomUpdate(roomId);
@@ -238,11 +252,12 @@ io.on('connection', (socket) => {
 
   // Voting
   on('cast-vote', ({ roomId, taskId, vote }) => {
-    const room = rooms.get(roomId);
+    const room = memberRoom(roomId);
     if (!room) return;
 
     const task = room.tasks.find(x => x.id === taskId);
     if (!task || task.status === 'completed') return;
+    if (!room.cardDeck.includes(vote)) return;
 
     if (!room.votes[taskId]) {
       room.votes[taskId] = {};
@@ -254,7 +269,7 @@ io.on('connection', (socket) => {
   });
 
   on('clear-vote', ({ roomId, taskId }) => {
-    const room = rooms.get(roomId);
+    const room = memberRoom(roomId);
     if (!room) return;
 
     const task = room.tasks.find(x => x.id === taskId);
@@ -268,16 +283,16 @@ io.on('connection', (socket) => {
   });
 
   on('reveal-votes', ({ roomId, revealed }) => {
-    const room = rooms.get(roomId);
+    const room = organizerRoom(roomId);
     if (!room) return;
 
-    room.votesRevealed = revealed;
+    room.votesRevealed = revealed === true;
 
     broadcastRoomUpdate(roomId);
   });
 
   on('reset-task-votes', ({ roomId, taskId }) => {
-    const room = rooms.get(roomId);
+    const room = organizerRoom(roomId);
     if (!room) return;
 
     const tId = taskId || room.currentTaskId;
@@ -297,11 +312,11 @@ io.on('connection', (socket) => {
   });
 
   on('set-final-score', ({ roomId, taskId, score }) => {
-    const room = rooms.get(roomId);
+    const room = organizerRoom(roomId);
     if (!room) return;
 
     const t = room.tasks.find(x => x.id === taskId);
-    if (t) {
+    if (t && room.cardDeck.includes(score)) {
       t.finalScore = score;
 
       if (t.status !== 'completed' || !t.completedVotes) {
@@ -359,7 +374,8 @@ function sanitizeRoom(room, targetSocketId = null) {
     const isCompleted = task && task.status === 'completed';
 
     for (const socketId in room.votes[taskId]) {
-      if (room.votesRevealed || isCompleted || socketId === targetSocketId) {
+      const isRevealed = room.votesRevealed && taskId === room.currentTaskId;
+      if (isRevealed || isCompleted || socketId === targetSocketId) {
         sanitizedVotes[taskId][socketId] = room.votes[taskId][socketId];
       } else {
         // Only indicate that the user has voted (true), hide value
@@ -368,8 +384,11 @@ function sanitizeRoom(room, targetSocketId = null) {
     }
   }
 
+  // O token de organização nunca sai do servidor
+  const { organizerToken, ...publicRoom } = room;
+
   return {
-    ...room,
+    ...publicRoom,
     votes: sanitizedVotes,
   };
 }

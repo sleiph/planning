@@ -15,7 +15,7 @@ export default function Room({ roomId, userName, isOrganizer, onLeave }) {
   useEffect(() => {
     socket.connect();
 
-    let organizerToken = localStorage.getItem('planning_poker_organizer_token');
+    let organizerToken = localStorage.getItem('planning_poker_organizer_token_v2');
     socket.emit('join-room', { roomId, userName, isOrganizer, organizerToken });
 
     socket.on('room-update', (updatedRoom) => {

@@ -20,10 +20,10 @@ export default function Landing({ onRoomCreated, onRoomJoined }) {
     setError('');
     setLoading(true);
 
-    let organizerToken = localStorage.getItem('planning_poker_organizer_token');
+    let organizerToken = localStorage.getItem('planning_poker_organizer_token_v2');
     if (!organizerToken) {
       organizerToken = 'org_' + Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
-      localStorage.setItem('planning_poker_organizer_token', organizerToken);
+      localStorage.setItem('planning_poker_organizer_token_v2', organizerToken);
     }
 
     try {

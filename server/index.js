@@ -7,14 +7,16 @@ const path = require('path');
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '4kb' }));
 
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
     origin: '*',
     methods: ['GET', 'POST']
-  }
+  },
+  // uma tarefa com descrição fica bem abaixo disso
+  maxHttpBufferSize: 16 * 1024
 });
 
 // Banco de dados em memória
@@ -23,6 +25,31 @@ const rooms = new Map();
 
 // Default card deck
 const DEFAULT_DECK = ['1', '2', '3', '5', '?', '☕'];
+
+const MAX_ROOMS = 500;
+const MAX_TASKS = 100;
+const MAX_CARDS = 20;
+const EMPTY_ROOM_TTL = 24 * 60 * 60 * 1000; // 24h sem ninguém na sala
+const CLEANUP_INTERVAL = 10 * 60 * 1000;
+
+const isEmpty = (room) => Object.keys(room.users).length === 0;
+
+// Lotou: descarta a sala vazia há mais tempo. Salas com gente nunca são descartadas.
+function hasRoomSpace() {
+  if (rooms.size < MAX_ROOMS) return true;
+
+  let oldest = null;
+  for (const room of rooms.values()) {
+    if (isEmpty(room) && (!oldest || room.emptySince < oldest.emptySince)) oldest = room;
+  }
+  return oldest ? rooms.delete(oldest.id) : false;
+}
+
+setInterval(() => {
+  for (const [roomId, room] of rooms) {
+    if (isEmpty(room) && Date.now() - room.emptySince > EMPTY_ROOM_TTL) rooms.delete(roomId);
+  }
+}, CLEANUP_INTERVAL).unref();
 
 // Tudo que vem do cliente pode ter sido forjado
 const isRoomId = (value) => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,40}$/.test(value);
@@ -46,6 +73,10 @@ app.post('/api/rooms', (req, res) => {
     }
   }
 
+  if (!hasRoomSpace()) {
+    return res.status(503).json({ error: 'Room limit reached' });
+  }
+
   const roomId = uuidv4().substring(0, 8);
   
   const newRoom = {
@@ -58,7 +89,8 @@ app.post('/api/rooms', (req, res) => {
     currentTaskId: null,
     votesRevealed: false,
     users: {}, // socketId -> { id, name, isOrganizer }
-    votes: {} // taskId -> { socketId -> value }
+    votes: {}, // taskId -> { socketId -> value }
+    emptySince: Date.now()
   };
 
   rooms.set(roomId, newRoom);
@@ -107,6 +139,17 @@ io.on('connection', (socket) => {
     return room && room.users[socket.id].isOrganizer ? room : null;
   };
 
+  // Tira este socket da sala em que está
+  const leaveRoom = () => {
+    const room = rooms.get(socket.roomId);
+    if (!room) return;
+
+    socket.leave(room.id);
+    delete room.users[socket.id];
+    if (isEmpty(room)) room.emptySince = Date.now();
+    broadcastRoomUpdate(room.id);
+  };
+
   // Entrar na sala
   on('join-room', (payload) => {
     const { roomId } = payload;
@@ -117,6 +160,7 @@ io.on('connection', (socket) => {
 
     let room = rooms.get(roomId);
     if (!room) {
+      if (!hasRoomSpace()) return;
       room = {
         id: roomId,
         name: 'Planning Poker Room',
@@ -127,10 +171,14 @@ io.on('connection', (socket) => {
         currentTaskId: null,
         votesRevealed: false,
         users: {},
-        votes: {}
+        votes: {},
+        emptySince: Date.now()
       };
       rooms.set(roomId, room);
     }
+
+    // Um socket fica em uma sala só, senão uma única conexão manteria várias salas ocupadas
+    if (socket.roomId !== roomId) leaveRoom();
 
     socket.join(roomId);
     socket.roomId = roomId;
@@ -165,7 +213,7 @@ io.on('connection', (socket) => {
     if (!room) return;
 
     if (Array.isArray(cardDeck)) {
-      room.cardDeck = cardDeck.map(c => cleanText(c, 8)).filter(Boolean);
+      room.cardDeck = cardDeck.map(c => cleanText(c, 8)).filter(Boolean).slice(0, MAX_CARDS);
     }
     room.name = cleanText(roomName, 40) || room.name;
 
@@ -175,7 +223,7 @@ io.on('connection', (socket) => {
   // gestao de Tarefas
   on('add-task', ({ roomId, task }) => {
     const room = organizerRoom(roomId);
-    if (!room)
+    if (!room || room.tasks.length >= MAX_TASKS)
       return;
 
     const newTask = {
@@ -348,12 +396,7 @@ io.on('connection', (socket) => {
   // Disconnect
   on('disconnect', () => {
     console.log(`User disconnected: ${socket.id}`);
-    const roomId = socket.roomId;
-    if (roomId && rooms.has(roomId)) {
-      const room = rooms.get(roomId);
-      delete room.users[socket.id];
-      broadcastRoomUpdate(roomId);
-    }
+    leaveRoom();
   });
 });
 
@@ -385,7 +428,7 @@ function sanitizeRoom(room, targetSocketId = null) {
   }
 
   // O token de organização nunca sai do servidor
-  const { organizerToken, ...publicRoom } = room;
+  const { organizerToken, emptySince, ...publicRoom } = room;
 
   return {
     ...publicRoom,

@@ -78,7 +78,7 @@ export default function OrganizerModal({ isOpen, onClose, room, roomId }) {
   const handleAddCard = (e) => {
     e.preventDefault();
     const val = newCardValue.trim();
-    if (!val || cardDeck.includes(val)) return;
+    if (!val || cardDeck.includes(val) || cardDeck.length >= 20) return; // mesmo limite do servidor
     const updated = [...cardDeck, val];
     setCardDeck(updated);
     socket.emit('update-settings', { roomId, cardDeck: updated });

@@ -13,6 +13,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Votos ocultos deixam de aparecer na consulta da sala.
 - Ações de organização exigem que a pessoa seja quem organiza, e votar exige estar na sala.
 - Dados forjados (como uma nota que não está no baralho) são ignorados e não quebram mais a tela.
+- Limites de 500 salas, 100 tarefas por sala, 20 cartas no baralho e 16 KB por mensagem; salas vazias há mais de 24h são apagadas.
 
 ## [1.0.0] - 2026-12-20
 

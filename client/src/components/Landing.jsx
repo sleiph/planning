@@ -38,6 +38,7 @@ export default function Landing({ onRoomCreated, onRoomJoined }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roomName, organizerName, organizerToken })
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const room = await res.json();
       localStorage.setItem(`planning_poker_name_${room.id}`, organizerName);
       localStorage.setItem(`planning_poker_is_organizer_${room.id}`, 'true');

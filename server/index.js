@@ -115,6 +115,18 @@ if (process.env.NODE_ENV === 'production') {
   });
 }
 
+// Fica depois das rotas. Requisição malformada vira uma linha no log,
+app.use((err, req, res, next) => {
+  const status = err.status || err.statusCode || 500;
+  const request = `${req.method} ${req.originalUrl.substring(0, 200)}`;
+
+  if (status < 500) console.warn(`Requisição inválida (${status}): ${request}`);
+  else console.error(`Erro em ${request}:`, err);
+
+  if (res.headersSent) return next(err);
+  res.sendStatus(status);
+});
+
 io.on('connection', (socket) => {
   console.log(`User connected: ${socket.id}`);
 

@@ -1,8 +1,10 @@
 services:
   prometheus:
     image: prom/prometheus
+    restart: unless-stopped 
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
     configs:
       # o Prometheus exige o arquivo mesmo quando não há token
       - source: metrics_token
@@ -14,6 +16,7 @@ services:
 
   grafana:
     image: grafana/grafana
+    restart: unless-stopped
     ports:
       - "127.0.0.1:9030:3000"
     volumes:
@@ -27,3 +30,4 @@ configs:
 
 volumes:
   grafana-data:
+  prometheus-data:

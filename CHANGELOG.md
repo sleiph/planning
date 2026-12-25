@@ -6,6 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+### Adicionado
+- Dashboard "Planning Poker" no Grafana, com salas, conexões, votos, memória, CPU e atraso do event loop.
+
 ## [1.0.2] - 2026-12-25
 
 ### Adicionado

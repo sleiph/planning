@@ -2,8 +2,9 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
-const { v4: uuidv4 } = require('uuid');
+const crypto = require('crypto');
 const path = require('path');
+const metrics = require('@prometheus-io/client');
 
 const app = express();
 app.use(cors());
@@ -61,6 +62,41 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+// Métricas pro Prometheus
+metrics.collectDefaultMetrics();
+
+new metrics.Gauge({
+  name: 'planning_rooms',
+  help: 'Salas em memória',
+  collect() { this.set(rooms.size); }
+});
+
+new metrics.Gauge({
+  name: 'planning_connected_clients',
+  help: 'Conexões de socket abertas',
+  collect() { this.set(io.engine.clientsCount); }
+});
+
+const votesTotal = new metrics.Counter({
+  name: 'planning_votes_total',
+  help: 'Votos enviados'
+});
+
+// Com METRICS_TOKEN definido, /metrics só responde a quem mandar o token.
+// Sem ele, fica aberto no desenvolvimento e desligado em produção.
+const METRICS_TOKEN = process.env.METRICS_TOKEN;
+const sha256 = (value) => crypto.createHash('sha256').update(value).digest();
+const hasMetricsToken = (req) =>
+  crypto.timingSafeEqual(sha256(req.get('authorization') || ''), sha256(`Bearer ${METRICS_TOKEN}`));
+
+app.get('/metrics', async (req, res) => {
+  if (METRICS_TOKEN && !hasMetricsToken(req)) return res.sendStatus(401);
+  if (!METRICS_TOKEN && process.env.NODE_ENV === 'production') return res.sendStatus(404);
+
+  res.set('Content-Type', metrics.register.contentType);
+  res.end(await metrics.register.metrics());
+});
+
 // Create a new room endpoint
 app.post('/api/rooms', (req, res) => {
   const { roomName, organizerName } = req.body;
@@ -78,7 +114,7 @@ app.post('/api/rooms', (req, res) => {
     return res.status(503).json({ error: 'Room limit reached' });
   }
 
-  const roomId = uuidv4().substring(0, 8);
+  const roomId = crypto.randomUUID().substring(0, 8);
   
   const newRoom = {
     id: roomId,
@@ -240,7 +276,7 @@ io.on('connection', (socket) => {
       return;
 
     const newTask = {
-      id: uuidv4().substring(0, 6),
+      id: crypto.randomUUID().substring(0, 6),
       title: cleanText(task.title, 90),
       description: cleanText(task.description, MAX_DESCRIPTION),
       status: 'pending', // pending, voting, completed
@@ -325,6 +361,7 @@ io.on('connection', (socket) => {
     }
 
     room.votes[taskId][socket.id] = vote;
+    votesTotal.inc();
 
     broadcastRoomUpdate(roomId);
   });

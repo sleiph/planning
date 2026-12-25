@@ -16,8 +16,9 @@ Aplicação web em tempo real pra estimativas de esforço em equipes ágeis (Scr
 ### Backend
 - **Node.js** & **Express**
 - **Socket.io** (Comunicação bidirecional em tempo real)
-- **UUID** (Identificadores únicos de salas)
+- **crypto.randomUUID()** (Identificadores únicos de salas, nativo do Node)
 - **CORS**
+- **Prometheus** e **Grafana** (Métricas, opcional)
 
 ### Frontend
 - **React** (v19)
@@ -46,6 +47,16 @@ npm run install:all
 npm run build
 npm run start:prod
 ```
+
+### Monitoramento (opcional)
+
+```shell
+docker compose up -d
+```
+
+O Prometheus coleta `/metrics` do servidor e o Grafana fica em `http://localhost:9030`.
+
+Em produção o `/metrics` só responde se `METRICS_TOKEN` estiver definido. Copie `.env.example` para `.env` e preencha o token: o servidor (via `npm`) e o Docker Compose leem o mesmo arquivo. Depois de mudar o token, reinicie o servidor e rode `docker compose up -d --force-recreate prometheus` (sem o `--force-recreate`, o Compose mantém o token antigo).
 
 
 ## Testes

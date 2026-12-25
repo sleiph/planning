@@ -5,10 +5,10 @@
   "license": "Unlicense",
   "main": "server/index.js",
   "scripts": {
-    "start": "node server/index.js",
-    "start:prod": "npm run build && NODE_ENV=production node server/index.js",
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "start:prod": "npm run build && NODE_ENV=production node --env-file-if-exists=.env server/index.js",
     "build": "npm run build:client",
-    "dev:server": "node server/index.js",
+    "dev:server": "node --env-file-if-exists=.env server/index.js",
     "dev:client": "npm run dev --prefix client",
     "build:client": "npm run build --prefix client",
     "install:all": "npm install && npm install --prefix client",
@@ -17,10 +17,10 @@
     "test:client": "npm test --prefix client"
   },
   "dependencies": {
+    "@prometheus-io/client": "^0.16.1",
     "cors": "^2.8.5",
     "express": "^4.19.2",
-    "socket.io": "^4.7.5",
-    "uuid": "^9.0.1"
+    "socket.io": "^4.7.5"
   },
   "devDependencies": {
     "socket.io-client": "^4.8.4"

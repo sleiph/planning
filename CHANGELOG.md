@@ -6,11 +6,19 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+## [1.0.2] - 2026-12-25
+
 ### Adicionado
+- Métricas do servidor em `/metrics` (salas, conexões, votos e métricas do Node).
+- Docker Compose com Prometheus e Grafana, opcional, para acompanhar as métricas. Em produção, o `/metrics` só responde com `METRICS_TOKEN` definido (veja `.env.example`).
 - Testes automatizados do servidor e do cliente (`npm test`).
 
 ### Alterado
 - A descrição da tarefa agora é um bloco de texto com suporte a Markdown, e o limite subiu de 300 para 2000 caracteres. Imagens aparecem como link.
+- O servidor exige Node.js 22.9 ou mais novo, e os scripts do `npm` passam a ler o arquivo `.env`.
+
+### Removido
+- Dependência `uuid`, substituída pelo `crypto.randomUUID()` do Node.
 
 ## [1.0.1] - 2026-12-24
 

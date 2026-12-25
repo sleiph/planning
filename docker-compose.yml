@@ -1,0 +1,29 @@
+services:
+  prometheus:
+    image: prom/prometheus
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    configs:
+      # o Prometheus exige o arquivo mesmo quando não há token
+      - source: metrics_token
+        target: /etc/prometheus/metrics_token
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:9090:9090"
+
+  grafana:
+    image: grafana/grafana
+    ports:
+      - "127.0.0.1:9030:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+
+configs:
+  metrics_token:
+    content: "${METRICS_TOKEN:-sem-token}"
+
+volumes:
+  grafana-data:

@@ -1,5 +1,6 @@
 import React from 'react';
 import { socket } from '../socket';
+import Markdown from './Markdown';
 import {
   Eye,
   EyeOff,
@@ -177,10 +178,11 @@ export default function VotingArea({ room, roomId, currentUserId, onOpenSettings
           {currentTask.title}
         </h2>
 
+        {/* key: trocar de tarefa volta a rolagem pro topo */}
         {currentTask.description && (
-          <p className="text-theme-sub text-xs sm:text-sm max-w-3xl break-words">
+          <Markdown key={currentTask.id} className="text-theme-sub text-xs sm:text-sm max-w-3xl max-h-96 overflow-y-auto">
             {currentTask.description}
-          </p>
+          </Markdown>
         )}
       </div>
 

@@ -6,7 +6,7 @@ Aplicação web em tempo real pra estimativas de esforço em equipes ágeis (Scr
 ## Funcionalidades
 
 - **Salas em Tempo Real:** Criar ou entrar em salas usando identificadores únicos via WebSocket (`Socket.io`).
-- **Painel do Organizador:** Criação de tarefas, revelação de votos, reinício de votações e gerenciamento do baralho.
+- **Painel do Organizador:** Criação de tarefas (com descrição em Markdown), revelação de votos, reinício de votações e gerenciamento do baralho.
 - **Votação Interativa:** Participantes votam simultaneamente com feedback visual.
 - **Lista de Participantes:** Acompanhamento de quem está presente na sala e o status de voto de cada membro.
 
@@ -16,8 +16,9 @@ Aplicação web em tempo real pra estimativas de esforço em equipes ágeis (Scr
 ### Backend
 - **Node.js** & **Express**
 - **Socket.io** (Comunicação bidirecional em tempo real)
-- **UUID** (Identificadores únicos de salas)
+- **crypto.randomUUID()** (Identificadores únicos de salas, nativo do Node)
 - **CORS**
+- **Prometheus** e **Grafana** (Métricas, opcional)
 
 ### Frontend
 - **React** (v19)
@@ -47,35 +48,28 @@ npm run build
 npm run start:prod
 ```
 
+### Monitoramento (opcional)
+
+```shell
+docker compose up -d
+```
+
+O Prometheus coleta `/metrics` do servidor e o Grafana fica em `http://localhost:9030`.
+
+Em produção o `/metrics` só responde se `METRICS_TOKEN` estiver definido. Copie `.env.example` para `.env` e preencha o token: o servidor (via `npm`) e o Docker Compose leem o mesmo arquivo. Depois de mudar o token, reinicie o servidor e rode `docker compose up -d --force-recreate prometheus` (sem o `--force-recreate`, o Compose mantém o token antigo).
+
+
+## Testes
+
+```shell
+npm run install:all
+npm test
+```
+
+`npm test` roda os testes do servidor (`npm run test:server`, que sobe o processo e conversa por HTTP e socket) e os do cliente (`npm run test:client`, com Vitest e Testing Library).
+
 
 ## Estrutura do Projeto
 
 - `server/` - Servidor backend responsável pela lógica de salas e eventos em tempo real.
 - `client/` - Aplicação frontend contendo as telas de Landing, Sala, Votação e Painel do Organizador.
-
-
-## Fazer
-
-### Corrigir
-
-- [ ] Quando troca de tarefa ele esconde as notas e remove a pontuação definida do select
-- [ ] Repetindo o participante se abrir em mais de uma aba
-- [ ] Se o usuário já votou e saiu, a nota continua sendo mostrada com o nome 'Usuário'
-
-
-### Melhorar
-
-- [ ] Juntar hash da sala com o botão de copiar link
-- [ ] Organizador poder remover participantes
-- [ ] Poder reordenar tarefas do planning
-- [ ] Transformar o campo de descrição da tarefa em um bloco de texto maior com markdown
-- [ ] Tirar todo esse texto de IA
-- [ ] Melhorar o design, de feio ja basta o basileia
-- [ ] persistir salas, tarefas e votos em um banco de dados. Hoje, o servidor mantém o estado em um Map em memória; se reiniciar, as salas e o progresso das votações se perdem.
-- [ ] adicionar Grafana
-- [ ] criar uma pipeline
-
-### Fazer?
-
-- [ ] Revelar automaticamente as notas quando todos tiverem votado?
-- [ ] Passar o servidor pra um projeto separado?

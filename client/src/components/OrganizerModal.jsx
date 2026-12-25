@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { socket } from '../socket';
+import Markdown from './Markdown';
 import {
   X,
   Layers,
@@ -12,6 +13,27 @@ import {
   CheckCircle2,
   SlidersHorizontal
 } from 'lucide-react';
+
+const DESCRIPTION_MAX_LENGTH = 2000; // mesmo limite do servidor
+
+function DescriptionField({ value, onChange, rows }) {
+  return (
+    <div>
+      <textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={DESCRIPTION_MAX_LENGTH}
+        rows={rows}
+        placeholder="Descrição ou critérios de aceite (opcional)"
+        className="block w-full resize-y bg-theme-input border border-theme-input-border rounded-xl px-3.5 py-2 text-theme-main placeholder-theme-faint focus:outline-none focus:border-amber-500 dark:focus:border-indigo-500 text-sm"
+      />
+      <div className="flex justify-between gap-2 mt-1 text-[11px] text-theme-faint">
+        <span>Aceita Markdown</span>
+        <span>{value.length}/{DESCRIPTION_MAX_LENGTH}</span>
+      </div>
+    </div>
+  );
+}
 
 export default function OrganizerModal({ isOpen, onClose, room, roomId }) {
   const [activeTab, setActiveTab] = useState('tasks'); // 'tasks' | 'settings'
@@ -187,14 +209,7 @@ export default function OrganizerModal({ isOpen, onClose, room, roomId }) {
                       maxLength={90}
                       className="w-full bg-theme-input border border-theme-input-border rounded-xl px-3.5 py-2.5 text-theme-main placeholder-theme-faint focus:outline-none focus:border-amber-500 dark:focus:border-indigo-500 text-sm"
                     />
-                    <input
-                      type="text"
-                      placeholder="Descrição ou critérios de aceite (opcional)"
-                      value={taskDesc}
-                      onChange={(e) => setTaskDesc(e.target.value)}
-                      maxLength={300}
-                      className="w-full bg-theme-input border border-theme-input-border rounded-xl px-3.5 py-2 text-theme-main placeholder-theme-faint focus:outline-none focus:border-amber-500 dark:focus:border-indigo-500 text-sm"
-                    />
+                    <DescriptionField value={taskDesc} onChange={setTaskDesc} rows={5} />
                   </div>
                   <button
                     type="submit"
@@ -248,14 +263,7 @@ export default function OrganizerModal({ isOpen, onClose, room, roomId }) {
                               maxLength={90}
                               className="w-full bg-theme-input border border-theme-input-border rounded-xl px-3 py-2 text-theme-main text-sm focus:outline-none focus:border-amber-500 dark:focus:border-indigo-500"
                             />
-                            <input
-                              type="text"
-                              value={editDesc}
-                              onChange={(e) => setEditDesc(e.target.value)}
-                              maxLength={300}
-                              placeholder="Descrição (opcional)"
-                              className="w-full bg-theme-input border border-theme-input-border rounded-xl px-3 py-2 text-theme-main text-sm focus:outline-none focus:border-amber-500 dark:focus:border-indigo-500"
-                            />
+                            <DescriptionField value={editDesc} onChange={setEditDesc} rows={8} />
                             <div className="flex gap-2">
                               <button
                                 onClick={() => handleSaveEdit(task.id)}
@@ -272,7 +280,7 @@ export default function OrganizerModal({ isOpen, onClose, room, roomId }) {
                             </div>
                           </div>
                         ) : (
-                          <div className="flex items-start justify-between gap-3">
+                          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
                                 <h4 className="text-sm font-semibold text-theme-heading break-words">
@@ -289,11 +297,6 @@ export default function OrganizerModal({ isOpen, onClose, room, roomId }) {
                                   </span>
                                 )}
                               </div>
-                              {task.description && (
-                                <p className="text-xs text-theme-muted mt-1 break-words">
-                                  {task.description}
-                                </p>
-                              )}
                             </div>
 
                             <div className="flex items-center gap-1.5 shrink-0">
@@ -340,6 +343,12 @@ export default function OrganizerModal({ isOpen, onClose, room, roomId }) {
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
+
+                            {task.description && (
+                              <Markdown className="w-full min-w-0 text-xs text-theme-muted max-h-40 overflow-y-auto">
+                                {task.description}
+                              </Markdown>
+                            )}
                           </div>
                         )}
                       </div>

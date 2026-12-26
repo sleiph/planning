@@ -76,7 +76,7 @@ export default function Room({ roomId, userName, isOrganizer, onLeave }) {
       {/* header de navegacao */}
       <header className="bg-theme-card border-b border-theme-border px-3 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between sticky top-0 z-40 gap-2">
         
-        {/* Sair + Titulo da sala & ID */}
+        {/* Sair + Titulo da sala */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <button
             onClick={onLeave}
@@ -88,7 +88,7 @@ export default function Room({ roomId, userName, isOrganizer, onLeave }) {
 
           <div className="min-w-0 flex flex-col justify-center">
             <div className="flex items-center gap-1.5 min-w-0">
-              <h1 className="text-sm sm:text-base font-bold text-theme-heading truncate max-w-[130px] xs:max-w-[200px] sm:max-w-xs md:max-w-md">
+              <h1 className="text-base sm:text-lg font-bold text-theme-heading truncate max-w-[130px] xs:max-w-[200px] sm:max-w-xs md:max-w-md">
                 {room.name}
               </h1>
 
@@ -105,34 +105,26 @@ export default function Room({ roomId, userName, isOrganizer, onLeave }) {
                 </>
               )}
             </div>
-
-            <p className="text-[11px] sm:text-xs text-theme-muted flex items-center gap-1 truncate">
-              <span>Sala:</span>
-              <code className="text-amber-600 dark:text-indigo-500 font-mono font-medium">{room.id}</code>
-            </p>
           </div>
         </div>
 
         {/* acoes */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
 
-          {/* copiar link */}
+          {/* código da sala, que também copia o link */}
           <button
+            type="button"
             onClick={handleCopyLink}
             className="p-2 sm:px-3 sm:py-2 bg-theme-elevated hover:bg-theme-elevated-hover text-theme-main text-xs font-medium rounded-xl border border-theme-border-subtle transition-colors flex items-center gap-1.5 cursor-pointer shrink-0"
             title={copied ? 'Link Copiado!' : 'Copiar Link da Sala'}
+            aria-label={copied ? 'Link Copiado!' : `Copiar Link da Sala ${room.id}`}
           >
             {copied ? (
-              <>
-                <Check className="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                <span className="hidden md:inline text-emerald-600 dark:text-emerald-400">Copiado!</span>
-              </>
+              <Check className="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
             ) : (
-              <>
-                <Copy className="w-4 h-4 text-amber-600 dark:text-indigo-400 shrink-0" />
-                <span className="hidden md:inline">Copiar Link</span>
-              </>
+              <Copy className="w-4 h-4 text-amber-600 dark:text-indigo-400 shrink-0" />
             )}
+            <code className="font-mono">{room.id}</code>
           </button>
 
           {/* config do organizador */}

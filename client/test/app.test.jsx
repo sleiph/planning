@@ -61,6 +61,22 @@ describe('App', () => {
     expect(screen.getByTitle('Configurações e Tarefas')).toBeTruthy();
   });
 
+  test('o código da sala copia o link', () => {
+    const writeText = vi.fn();
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    renderApp();
+
+    click('Entrar em uma Sala');
+    type('Ex: a1b2c3d4', 'abc123');
+    type('Ex: Ana (Desenvolvedora)', 'Ana');
+    click('Entrar na Sala');
+    sendRoom(room);
+    click('Copiar Link da Sala abc123');
+
+    expect(writeText).toHaveBeenCalledWith(window.location.href);
+    expect(screen.getByRole('button', { name: 'Link Copiado!' }).textContent).toContain('abc123');
+  });
+
   test('avisa quando não consegue criar a sala', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }));
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -78,7 +94,7 @@ describe('App', () => {
   test('entra em uma sala pelo código', () => {
     renderApp();
 
-    click('Entrar em uma Sala Existente');
+    click('Entrar em uma Sala');
     type('Ex: a1b2c3d4', 'abc123');
     type('Ex: Ana (Desenvolvedora)', 'Ana');
     click('Entrar na Sala');

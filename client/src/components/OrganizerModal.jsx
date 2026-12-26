@@ -24,7 +24,7 @@ function DescriptionField({ value, onChange, rows }) {
         onChange={(e) => onChange(e.target.value)}
         maxLength={DESCRIPTION_MAX_LENGTH}
         rows={rows}
-        placeholder="Descrição ou critérios de aceite (opcional)"
+        placeholder="Descrição e esforço (opcional)"
         className="block w-full resize-y bg-theme-input border border-theme-input-border rounded-xl px-3.5 py-2 text-theme-main placeholder-theme-faint focus:outline-none focus:border-amber-500 dark:focus:border-indigo-500 text-sm"
       />
       <div className="flex justify-between gap-2 mt-1 text-[11px] text-theme-faint">

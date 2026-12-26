@@ -1,5 +1,5 @@
 // Entrada na aplicação: criar sala, entrar em sala existente e abrir um link direto.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import App from '../src/App';
 import { ThemeProvider } from '../src/context/ThemeContext';
@@ -48,16 +48,33 @@ describe('App', () => {
     const body = JSON.parse(options.body);
     expect(body).toMatchObject({ roomName: 'Sprint 1', organizerName: 'Carlos' });
     expect(window.location.pathname).toBe('/room/abc123');
-    expect(socket.emit).toHaveBeenCalledWith('join-room', {
+    // A sala emite num efeito, que pode rodar depois de o texto já estar na tela
+    await waitFor(() => expect(socket.emit).toHaveBeenCalledWith('join-room', {
       roomId: 'abc123',
       userName: 'Carlos',
       isOrganizer: true,
       organizerToken: body.organizerToken
-    });
+    }));
 
     sendRoom(room);
     expect(screen.getByRole('heading', { name: 'Sprint 1' })).toBeTruthy();
     expect(screen.getByTitle('Configurações e Tarefas')).toBeTruthy();
+  });
+
+  test('o código da sala copia o link', () => {
+    const writeText = vi.fn();
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    renderApp();
+
+    click('Entrar em uma Sala');
+    type('Ex: a1b2c3d4', 'abc123');
+    type('Ex: Ana (Desenvolvedora)', 'Ana');
+    click('Entrar na Sala');
+    sendRoom(room);
+    click('Copiar Link da Sala abc123');
+
+    expect(writeText).toHaveBeenCalledWith(window.location.href);
+    expect(screen.getByRole('button', { name: 'Link Copiado!' }).textContent).toContain('abc123');
   });
 
   test('avisa quando não consegue criar a sala', async () => {
@@ -77,7 +94,7 @@ describe('App', () => {
   test('entra em uma sala pelo código', () => {
     renderApp();
 
-    click('Entrar em uma Sala Existente');
+    click('Entrar em uma Sala');
     type('Ex: a1b2c3d4', 'abc123');
     type('Ex: Ana (Desenvolvedora)', 'Ana');
     click('Entrar na Sala');

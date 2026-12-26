@@ -14,7 +14,7 @@ export default function Landing({ onRoomCreated, onRoomJoined }) {
   const handleCreateRoom = async (e) => {
     e.preventDefault();
     if (!roomName.trim() || !organizerName.trim()) {
-      setError('Por favor, preencha o nome da sala e o seu nome.');
+      setError('Preencha o nome da sala e seu nome.');
       return;
     }
     setError('');
@@ -53,7 +53,7 @@ export default function Landing({ onRoomCreated, onRoomJoined }) {
   const handleJoinRoom = (e) => {
     e.preventDefault();
     if (!roomId.trim() || !userName.trim()) {
-      setError('Por favor, informe o código da sala e o seu nome.');
+      setError('Informe o código da sala e seu nome.');
       return;
     }
     setError('');
@@ -101,7 +101,7 @@ export default function Landing({ onRoomCreated, onRoomJoined }) {
               className="w-full py-3.5 px-4 bg-theme-elevated hover:bg-theme-elevated-hover text-theme-main font-medium rounded-xl border border-theme-border-subtle transition-all flex items-center justify-center gap-2 group cursor-pointer"
             >
               <LogIn className="w-5 h-5 group-hover:scale-110 transition-transform" />
-              Entrar em uma Sala Existente
+              Entrar em uma Sala
             </button>
 
             <div className="pt-6 border-t border-theme-border text-center text-xs text-theme-faint flex items-center justify-center gap-1">
@@ -165,7 +165,7 @@ export default function Landing({ onRoomCreated, onRoomJoined }) {
           <form onSubmit={handleJoinRoom} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-theme-muted mb-1">
-                Código da Sala (Room ID)
+                Código da Sala
               </label>
               <input
                 type="text"

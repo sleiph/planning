@@ -1,5 +1,5 @@
 // Entrada na aplicação: criar sala, entrar em sala existente e abrir um link direto.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import App from '../src/App';
 import { ThemeProvider } from '../src/context/ThemeContext';
@@ -48,12 +48,13 @@ describe('App', () => {
     const body = JSON.parse(options.body);
     expect(body).toMatchObject({ roomName: 'Sprint 1', organizerName: 'Carlos' });
     expect(window.location.pathname).toBe('/room/abc123');
-    expect(socket.emit).toHaveBeenCalledWith('join-room', {
+    // A sala emite num efeito, que pode rodar depois de o texto já estar na tela
+    await waitFor(() => expect(socket.emit).toHaveBeenCalledWith('join-room', {
       roomId: 'abc123',
       userName: 'Carlos',
       isOrganizer: true,
       organizerToken: body.organizerToken
-    });
+    }));
 
     sendRoom(room);
     expect(screen.getByRole('heading', { name: 'Sprint 1' })).toBeTruthy();

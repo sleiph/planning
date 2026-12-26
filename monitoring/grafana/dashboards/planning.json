@@ -1,0 +1,105 @@
+{
+  "uid": "planning-poker",
+  "title": "Planning Poker",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Servidor",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "targets": [{ "refId": "A", "expr": "up{job=\"planning\"}", "instant": true }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "Fora do ar", "color": "red" },
+                "1": { "text": "No ar", "color": "green" }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": { "colorMode": "value", "graphMode": "none" }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Salas em memória",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "targets": [{ "refId": "A", "expr": "planning_rooms" }],
+      "options": { "colorMode": "none", "graphMode": "area" }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Conexões abertas",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "targets": [{ "refId": "A", "expr": "planning_connected_clients" }],
+      "options": { "colorMode": "none", "graphMode": "area" }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Votos no período",
+      "description": "Inclui trocas de voto.",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "targets": [{ "refId": "A", "expr": "round(increase(planning_votes_total[$__range]))", "instant": true }],
+      "options": { "colorMode": "none", "graphMode": "none" }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Salas e conexões",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "targets": [
+        { "refId": "A", "expr": "planning_rooms", "legendFormat": "salas" },
+        { "refId": "B", "expr": "planning_connected_clients", "legendFormat": "conexões" }
+      ],
+      "fieldConfig": { "defaults": { "min": 0, "decimals": 0 }, "overrides": [] }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Votos por minuto",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "targets": [{ "refId": "A", "expr": "rate(planning_votes_total[1m]) * 60", "legendFormat": "votos" }],
+      "fieldConfig": { "defaults": { "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Memória",
+      "gridPos": { "x": 0, "y": 12, "w": 8, "h": 8 },
+      "targets": [
+        { "refId": "A", "expr": "process_resident_memory_bytes{job=\"planning\"}", "legendFormat": "total do processo" },
+        { "refId": "B", "expr": "nodejs_heap_size_used_bytes{job=\"planning\"}", "legendFormat": "heap em uso" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "bytes", "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "CPU",
+      "description": "100% equivale a um núcleo inteiro.",
+      "gridPos": { "x": 8, "y": 12, "w": 8, "h": 8 },
+      "targets": [{ "refId": "A", "expr": "rate(process_cpu_seconds_total{job=\"planning\"}[1m])", "legendFormat": "CPU" }],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0 }, "overrides": [] }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Atraso do event loop (p99)",
+      "description": "Quanto o Node demora para atender o próximo evento. Se subir muito, o app está engasgando.",
+      "gridPos": { "x": 16, "y": 12, "w": 8, "h": 8 },
+      "targets": [{ "refId": "A", "expr": "nodejs_eventloop_lag_p99_seconds{job=\"planning\"}", "legendFormat": "p99" }],
+      "fieldConfig": { "defaults": { "unit": "s", "min": 0 }, "overrides": [] }
+    }
+  ]
+}

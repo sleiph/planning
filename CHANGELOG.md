@@ -6,6 +6,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+## [1.0.4] - 2026-12-30
+
+Versão gerada pra indexar a página no google e pequenas mudanças na documentação do repositório.
+
 ## [1.0.3] - 2026-12-26
 
 ### Adicionado

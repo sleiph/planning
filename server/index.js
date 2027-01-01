@@ -97,7 +97,7 @@ app.get('/metrics', async (req, res) => {
   res.end(await metrics.register.metrics());
 });
 
-// Create a new room endpoint
+// Endpoint de criar nova sala
 app.post('/api/rooms', (req, res) => {
   const { roomName, organizerName } = req.body;
   const organizerToken = cleanToken(req.body.organizerToken);
@@ -451,9 +451,9 @@ io.on('connection', (socket) => {
 });
 
 /**
- * Helper function to send room state to clients
- * If votes are NOT revealed, hide the actual vote values for other players so players don't see others' votes,
- * but keep the user's own vote value for targetSocketId so they know what card they selected.
+ * Helper function pra mandar o estado da sala pros clientes
+ * Se os votos nao foram revelados, esconde os votos para outros jogadores,
+ * mas mantem o voto do proprio usuario pro targetSocketId
  * @param {*} room sala alvo
  * @param {string|null} targetSocketId ID do socket destinatário
  * @returns objeto com a sala e os votos sanitizados
@@ -487,7 +487,7 @@ function sanitizeRoom(room, targetSocketId = null) {
 }
 
 /**
- * Broadcast sanitized room state to each connected client socket in the room
+ * Broadcast room state sanitizado pra cada cliente conectado na sala
  * @param {string} roomId ID da sala
  */
 function broadcastRoomUpdate(roomId) {
